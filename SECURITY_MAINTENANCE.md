@@ -1,82 +1,78 @@
-# Correção focada de glob — 10 de dezembro de 2026
+# Manutenção de dependências — 10 de dezembro de 2026
 
-## Escopo e procedência
+Estado final local: **npm audit completo com zero vulnerabilidades conhecidas**, incluindo desenvolvimento. A remoção do CRA e migração para Vite foi explicitamente autorizada após a primeira correção focada. Este é um demo React/Redux de despesas, não uma carteira cripto nem um serviço de autenticação real.
 
-Este projeto é um demo React/Redux de despesas, não uma carteira cripto. A manutenção corrige as dependências minimatch e brace-expansion, sem migrar React/CRA, alterar código de produção, atualizar o requisito Node 16, fazer redeploy ou publicar no GitHub.
+## Procedência e isolamento
 
-- Remoto oficial conferido: https://github.com/imsamuelcovalero/Project-Metawallet.git; branch padrão main, commit `43c14030ceef3c9870d519df160fca43a7f888cf`.
-- Clone isolado: `/mnt/dados-linux/outros/Freelances/Project-Metawallet-security`.
-- Branch local: `security/minimatch-maintenance-2026-12-10`.
-- Os checkouts legados em `/home/samuel/Documentos/Modulo2/Vercel/Project-Metawallet` e `/home/samuel/Documentos/Modulo2/projetos/06-sd-020-a-project-trybewallet` apontam ao antigo holygato/Project-Trybewallet e contêm alterações locais; foram somente inspecionados e preservados. Os backups correspondentes também não foram editados.
+- Remoto oficial: https://github.com/imsamuelcovalero/Project-Metawallet.git. Main original conferida em `43c14030ceef3c9870d519df160fca43a7f888cf`.
+- Trabalho: `/mnt/dados-linux/outros/Freelances/Project-Metawallet-security`, branch local `security/minimatch-maintenance-2026-12-10`.
+- Os checkouts antigos sob `/home/samuel/Documentos/Modulo2/Vercel/Project-Metawallet` e `/home/samuel/Documentos/Modulo2/projetos/06-sd-020-a-project-trybewallet` apontavam ao nome antigo e continham alterações locais. Foram preservados, assim como os backups.
 - Portfólio, Project-Private-Media e web-scraper não foram alterados.
+- Apenas commits locais revisáveis; sem push, PR, merge, alteração de configuração do GitHub ou deploy.
 
-## Diagnóstico e ajuste mínimo
+## Resultado final
 
-A cadeia fixa era react-scripts 3.4.3 → react-dev-utils 10.2.1 → recursive-readdir 2.2.2 → **minimatch 3.0.4**. Havia também minimatch **3.1.2** na raiz e brace-expansion **1.1.11**, compartilhado pelas cópias de minimatch. Atualizar apenas a cópia principal não eliminaria o pin transitivo 3.0.4.
+| Etapa | Total de pacotes sinalizados | Críticos |
+|---|---:|---:|
+| Main original, CRA 3 | 235 | 13 |
+| Correção focada local de minimatch/brace-expansion (`87d42ad`) | 232 | 13 |
+| Verificação intermediária com CRA 5 | 65 | 0 |
+| Migração final para Vite | **0** | **0** |
 
-Adicionado um único override localizado em package.json:
+A primeira etapa corrigia minimatch 3.0.4 fixado por react-scripts → react-dev-utils → recursive-readdir, a cópia principal 3.1.2 e brace-expansion 1.1.11. A etapa intermediária confirmou que CRA 5 ainda fixava bibliotecas antigas. Não foram usados overrides incompatíveis ou react-scripts 0.0.0 para esconder o problema: a cadeia antiga foi removida na migração autorizada.
 
-```json
-"overrides": {
-  "recursive-readdir": {
-    "minimatch": "3.1.5"
-  }
-}
-```
+O lockfile final não contém react-scripts nem recursive-readdir. As bibliotecas de glob presentes nas ferramentas atuais são minimatch **11.0.12** e brace-expansion **5.1.4**, resolvidas normalmente, sem overrides. O audit final está em [maintenance/audit-final.json](maintenance/audit-final.json).
 
-O lockfile v2 mantém as duas cópias de minimatch, agora **3.1.5**, e brace-expansion **1.1.22**. Nenhum pacote foi adicionado ou removido da árvore do lockfile; só esses três registros tiveram versão/integridade atualizadas, tanto em packages quanto na representação dependencies do lock v2. CRA, React, recursive-readdir e dependências diretas permanecem nas versões anteriores. Não há override global ou troca de major de glob.
+## Alterações e compatibilidade
 
-O npm update no projeto legado tentou remover peers e normalizar metadados não relacionados. Esse resultado foi descartado. Os registros-alvo foram atualizados com tarballs e integridades do registro npm oficial, preservando o restante do lockfile; a consistência foi verificada por npm ci e resolução efetiva dos módulos instalados.
+- **Vite 8.4.2**, **Vitest 5.1.2**, **ESLint 10.16.0** e **jsdom 27.4.0** substituem CRA/Jest/presets antigos. Não há mais dependência de Webpack ou do servidor antigo do CRA.
+- **Node >=22.12.0 e npm >=10** substituem o requisito legado Node 16. Validação feita em Node 22.17.1/npm 10.9.2. engine-strict permanece habilitado em .npmrc; os comandos finais não precisam de --engine-strict=false, --legacy-peer-deps ou --openssl-legacy-provider.
+- Mantidos React/ReactDOM na série **16** (16.14.0), Redux **4.2.1**, React Redux **7.2.9**, Redux Thunk **2.4.2** e Styled Components **5.3.11**. React Router passou de 5.2.0 para **5.3.4**, preservando Switch, Route e as rotas `/` e `/carteira`.
+- Redux DevTools mudou do pacote depreciado redux-devtools-extension para **@redux-devtools/extension 4.0.1**; apenas o import da store mudou.
+- Arquivos que contêm JSX foram renomeados de .js para .jsx. O runtime JSX automático é compatível com React 16.14; imports React sem uso foram removidos. A lógica de despesas, conversão, edição e exclusão não foi reescrita.
+- A entrada HTML fica em index.html, com referência a src/index.jsx. Os assets públicos continuam em public/. A saída de produção permanece **build/**, com target es2020. O browserslist específico do CRA foi removido.
+- Scripts: `npm start` (localhost:3000), `npm run build`, `npm run preview` (conferência do build existente), `npm test`, `npm run test:watch`, `npm run lint`. `eject` foi removido por ser específico do CRA.
+- Bootstrap não era importado pela aplicação e foi removido; os estilos continuam em CSS/Styled Components. Ferramentas/configurações antigas de Stylelint/Trybe, shims e mocks desnecessários foram removidos. O lint usa o preset recomendado do ESLint com parsing JSX; regras estilísticas específicas do preset Trybe não foram transportadas.
+- Testes usam os matchers jest-dom **6.9.1** para Vitest; 6.10.0 foi evitado por estar depreciado pelo mantenedor como release incompatível. MutationObserver e localStorage nativos do jsdom substituem os shims antigos.
+- O helper local de service worker foi adaptado para import.meta.env. Continua sendo chamado somente unregister(); não há geração/ativação de PWA nesta migração.
 
-Advisories atuais incluem minimatch <3.0.5, <3.1.3 e <3.1.4, além de avisos de brace-expansion que exigem patches posteriores a 1.1.12. Por isso não se limitou a corrigir minimatch 3.0.4 ou instalar brace-expansion 1.1.12.
+## Validação final
 
-## Instalação e validação
-
-Ambiente: Node **22.17.1**, npm **10.9.2**, instalado somente no clone isolado. O projeto declara Node 16 e engine-strict=true; Node 16 não foi instalado nem usado por estar fora de suporte. O npm moderno também encontra conflito de peers preexistente na cadeia de lint/CRA. As exceções foram passadas **apenas nos comandos**, sem mudar .npmrc ou configurações globais:
+Comandos executados, sem flags de exceção:
 
 ```sh
-npm ci --ignore-scripts --engine-strict=false --legacy-peer-deps --no-audit
-CI=true npm test -- --watchAll=false --runInBand
-NODE_OPTIONS=--openssl-legacy-provider npm run build
-BROWSER=none HOST=127.0.0.1 PORT=3010 NODE_OPTIONS=--openssl-legacy-provider npm start
+npm ci --ignore-scripts --no-audit
+npm test
+npm run build
+npm run lint
 npm audit --json
+npm start -- --port 3010 --strictPort
 ```
 
-O npm start deve ser executado com stdin/terminal aberto: CRA 3 encerra o servidor quando stdin fecha. O flag OpenSSL permite a ferramenta Webpack antiga funcionar no Node suportado; é limitado a esse processo de desenvolvimento/build e não foi gravado no projeto. Para honrar overrides, usar npm com suporte a essa funcionalidade (validado com npm 10.9.2).
+- Instalação limpa: passou; o hash do lockfile permaneceu igual após npm ci e os checks. Scripts de instalação de dependências não foram executados.
+- **2 testes funcionais passaram** em Vitest/jsdom. Cobrem login sintético e validação de formulário, navegação para despesas, inclusão, conversão BRL, edição e exclusão. A API de câmbio é substituída por dados locais; nenhum dado ou credencial real foi usado.
+- O smoke antigo específico de recursive-readdir foi removido porque a dependência e sua cadeia deixaram de existir. A cobertura funcional do demo foi mantida e ampliada com edição de despesas e entradas inválidas.
+- Build de produção: passou, gerando build/. Lint: passou sem erros ou avisos.
+- npm start: servidor Vite iniciou em 127.0.0.1:3010. Chrome exibiu a tela de login com título MetaWallet e os assets; entradas sintéticas habilitaram Entrar. Não foi submetido o formulário no navegador para evitar consulta à API real; o restante do fluxo foi testado com mock.
+- Auditoria completa: **0 baixas, 0 moderadas, 0 altas, 0 críticas**.
+- git diff --check passou. O servidor de teste foi encerrado.
 
-Resultados:
+Logs locais desta sessão: /tmp/metawallet-final-ci.log, /tmp/metawallet-final-test.log, /tmp/metawallet-final-build.log e /tmp/metawallet-final-lint.log. Não entram no commit; os comandos acima permitem reproduzir a validação. Só o resultado final compacto do audit é versionado.
 
-- **Instalação npm ci passou**, sem executar scripts de instalação das dependências.
-- Resolução instalada confirmou minimatch 3.1.5 na raiz e via recursive-readdir, e brace-expansion 1.1.22.
-- **2 suites / 2 testes passaram** com o runner CRA existente. O teste funcional usa App real, Redux, rotas e componentes: login sintético, seleção de moedas, inclusão de despesa, conversão para BRL e exclusão. Fetch é substituído por resposta local; nenhuma API de câmbio real foi consultada.
-- O smoke de dependências usa arquivos temporários e padrões normais para verificar recursive-readdir, minimatch e brace-expansion. Não contém exploit, padrão malicioso, benchmark de ReDoS ou reprodução de vulnerabilidade.
-- **Build de produção compilou com sucesso** e manteve saída em build/. Aviso de Browserslist desatualizado permaneceu, sem atualizar essa cadeia fora do escopo.
-- **npm start compilou com sucesso** em 127.0.0.1:3010; HTTP GET retornou 200, elemento root e referências aos scripts do bundle. O servidor foi encerrado ao final.
-- O navegador conectado ficou indisponível; não foi confirmada a renderização visual/manual no Chrome. O fluxo funcional foi coberto em jsdom com API simulada.
-- git diff --check passou. Não foi feita migração nem execução de deploy.
+## Limites e estado remoto
 
-## Auditoria completa e risco residual
+A validação não cobre a disponibilidade/resposta atual da API de câmbio real, todo comportamento visual em outros navegadores ou um deploy Vercel. Antes de uma futura publicação com deploy, conferir preset, runtime e comando de build da hospedagem; esta rodada não alterou nem acionou essa configuração. O requisito Node antigo, a opção eject e flags específicas de CRA deixaram de fazer parte do fluxo suportado.
 
-| Estado | Baixos | Moderados | Altos | Críticos | Total de pacotes sinalizados |
-|---|---:|---:|---:|---:|---:|
-| Antes | 8 | 155 | 59 | 13 | 235 |
-| Depois | 8 | 155 | 56 | 13 | 232 |
+Zero no npm audit significa ausência de advisories conhecidos reportados para o lockfile na data da verificação, não uma garantia de segurança de toda a aplicação, do Node instalado, do navegador ou da hospedagem.
 
-**minimatch, brace-expansion e recursive-readdir não aparecem mais na auditoria como vulneráveis.** Isso não significa que o aplicativo inteiro esteja sem alertas. Continuam 232 pacotes sinalizados na árvore legada, inclusive 13 críticos, conforme npm audit completo em 2026-12-10. Essas contagens incluem ferramentas que o projeto declara em dependencies; não provam exposição de todos os caminhos no bundle final.
+O Dependabot remoto não recebeu esta correção, porque nada foi publicado. A consulta anterior da API retornou HTTP 403 com referências a alertas desabilitados e escopo insuficiente; não é possível confirmar o estado remoto por essa resposta. Nenhuma permissão foi ampliada nem alerta dispensado manualmente.
 
-Resolver o conjunto residual exige uma manutenção separada do CRA e demais dependências antigas, fora desta correção focada. Não foi usado npm audit fix --force nem aceito downgrade sugerido pelo audit para fazer a contagem cair artificialmente. Node 16 continua sendo requisito declarado legado, não uma recomendação de ambiente seguro para retomada.
+## Referências
 
-## Estado remoto
+- https://vite.dev/guide/
+- https://vitest.dev/guide/
+- https://github.com/advisories/GHSA-f8q6-p94x-37v3
+- https://github.com/advisories/GHSA-23c5-xmqv-rm74
+- https://github.com/advisories/GHSA-v6h2-p8h4-qcjw
 
-As mudanças estão somente em commit local revisável. Não houve push, PR, merge, deploy ou alteração de configuração do GitHub. Portanto esta correção **não encerrou alertas remotos**.
-
-A tentativa de consultar a API Dependabot deste repositório retornou HTTP 403, com mensagem indicando alertas desabilitados e também falta de escopo admin:repo_hook. Não foi possível confirmar o inventário remoto nem concluir apenas dessa resposta se a causa é configuração ou permissão. Nenhuma permissão foi ampliada, nenhum alerta foi dispensado e nenhuma configuração de segurança foi alterada.
-
-## Fontes e evidências
-
-- https://github.com/advisories/GHSA-f8q6-p94x-37v3 — minimatch antigo.
-- https://github.com/advisories/GHSA-23c5-xmqv-rm74 — minimatch corrigido a partir de 3.1.4 na série 3; patch 3.1.5 escolhido na mesma série.
-- https://github.com/advisories/GHSA-v6h2-p8h4-qcjw — brace-expansion; auditoria consultada inclui outros avisos posteriores.
-- Versões, dependências e integridades de minimatch 3.1.5 e brace-expansion 1.1.22 foram consultadas no registro oficial npm.
-
-Logs locais desta sessão: /tmp/metawallet-ci.log, /tmp/metawallet-test.log, /tmp/metawallet-build.log. Auditorias completas em /tmp/metawallet-audit-before.json e /tmp/metawallet-audit-after.json. Esses arquivos temporários não entram no commit; os testes e comandos acima permitem reproduzir a validação.
+Versões, engines e peers foram consultados no registro npm oficial antes das escolhas. Os históricos de CRA 3/5 são contexto de manutenção; o estado final relevante para revisão é o lockfile atual com Vite.
