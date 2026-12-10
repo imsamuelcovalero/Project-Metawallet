@@ -1,3 +1,5 @@
+> Manutenção local de dependências (2026-12-10): [migração, validação e limites](SECURITY_MAINTENANCE.md).
+
 # Bem-vindo ao projeto MetaWallet
 
 Metawallet é uma aplicação desenvolvida em React.js para controle de gastos pessoais. Nela, é possível fazer login e adicionar despesas com valor, descrição, moeda, método de pagamento e tag/tipo de despesa. As despesas contam com um valor de câmbio atualizado no momento da adição pela API e um valor convertido para Real (BRL). Além disso, é possível editar a descrição, tag, método de pagamento, valor e moeda da despesa. No header, é exibido o valor total das despesas.
@@ -52,10 +54,12 @@ O React.js foi escolhido por ser uma das bibliotecas mais populares e amplamente
 ```
 git clone git@github.com:imsamuelcovalero/Project-Metawallet.git
 ```
+Requer **Node >=22.12.0** e **npm >=10**. A aplicação usa Vite, mantendo React 16 e Redux.
+
 ### Instalar dependências
 ```
 cd Project-Metawallet
-npm install
+npm ci
 ```
 ### Rodar a aplicação
 ```
@@ -68,4 +72,17 @@ npm start
 Este projeto utilizou a [Especificação de Commits Convencionais](https://www.conventionalcommits.org/en/v1.0.0/), com alguns tipos da [convenção Angular](https://github.com/angular/angular/blob/22b96b9/CONTRIBUTING.md#-commit-message-guidelines). Além disso, foi utilizado o pacote [conventional-commit-cli](https://www.npmjs.com/package/conventional-commit-cli) para ajudar a seguir a convenção de commits. É importante utilizar a convenção de commits em projetos para manter o histórico de commits organizado e facilitar a leitura e o entendimento do que foi desenvolvido.
 
 ### Lint
-- O projeto foi desenvolvido seguindo os padrões de Clean Code especificados pelo [Lint da Trybe](https://github.com/betrybe/eslint-config-trybe).
+- A manutenção atual utiliza ESLint 10 e configuração em `eslint.config.mjs`. O preset antigo da Trybe foi removido junto com sua cadeia de dependências legadas.
+
+## Validação local
+
+```sh
+npm test
+npm run lint
+npm run build
+npm audit
+```
+
+`npm start` serve em http://127.0.0.1:3000; para outra porta, use `npm start -- --port 3010`. `npm run build` mantém a saída em `build/`. `npm run preview` serve esse build apenas para conferência local. Os testes usam Vitest e câmbio sintético, sem consultar a API real. A tela de login é parte do demo, não autenticação para contas reais.
+
+Esta manutenção não publicou nem fez redeploy do site existente. Detalhes em [SECURITY_MAINTENANCE.md](SECURITY_MAINTENANCE.md).
